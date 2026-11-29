@@ -3,24 +3,30 @@ const Material = require('../../models/Material/Material');
 const Delivery = require('../../models/Delivery/Delivery');
 const Booking = require('../../models/Schedule/Booking');
 
+const DEFAULT_CAPACITY_BULK = 400;
+const DEFAULT_CAPACITY_ISPE = 10000;
+
+const defaultCapacityForType = (type) =>
+  type === 'Bulk' ? DEFAULT_CAPACITY_BULK : DEFAULT_CAPACITY_ISPE;
+
 const STOCK_BASE = {
   "2025": {
-    "Ammonium Nitrate (AN)": { opening: 142.0, capacity: 200 },
-    "Ammonium Nitrate Emulsion (ANE)": { opening: 88.0, capacity: 150 },
-    "Bulk Emulsion": { opening: 40.0, capacity: 120 },
-    "Prill": { opening: 54.0, capacity: 120 },
-    "Detonator — 1.5m, 0.02s": { opening: 4200, capacity: 6000 },
-    "Booster — 400g": { opening: 1500, capacity: 3000 },
+    "Ammonium Nitrate (AN)": { opening: 142.0, capacity: 400 },
+    "Ammonium Nitrate Emulsion (ANE)": { opening: 88.0, capacity: 400 },
+    "Bulk Emulsion": { opening: 40.0, capacity: 400 },
+    "Prill": { opening: 54.0, capacity: 400 },
+    "Detonator — 1.5m, 0.02s": { opening: 4200, capacity: 10000 },
+    "Booster — 400g": { opening: 1500, capacity: 10000 },
   },
   "2010": {
-    "Ammonium Nitrate (AN)": { opening: 90.0, capacity: 160 },
-    "Ammonium Nitrate Emulsion (ANE)": { opening: 60.0, capacity: 120 },
-    "Booster — 400g": { opening: 900, capacity: 2000 },
+    "Ammonium Nitrate (AN)": { opening: 90.0, capacity: 400 },
+    "Ammonium Nitrate Emulsion (ANE)": { opening: 60.0, capacity: 400 },
+    "Booster — 400g": { opening: 900, capacity: 10000 },
   },
   "2040": {
-    "Ammonium Nitrate (AN)": { opening: 110.0, capacity: 180 },
-    "Prill": { opening: 40.0, capacity: 100 },
-    "Detonator — 1.5m, 0.02s": { opening: 2000, capacity: 4000 },
+    "Ammonium Nitrate (AN)": { opening: 110.0, capacity: 400 },
+    "Prill": { opening: 40.0, capacity: 400 },
+    "Detonator — 1.5m, 0.02s": { opening: 2000, capacity: 10000 },
   },
 };
 
@@ -107,7 +113,7 @@ const buildStock = async (plantCode, targetDateStr = "2026-06-22") => {
       material: m,
       type: matsMeta[m]?.type || 'Unknown',
       uom: matsMeta[m]?.uom || '-',
-      capacity: base[m]?.capacity || 0,
+      capacity: base[m]?.capacity || defaultCapacityForType(matsMeta[m]?.type),
       opening: 0, pgrC: 0, pgrP: 0, cd: 0, closing: 0,
       pgrCList: [], pgrPList: [], cdList: [],
     }));
@@ -127,7 +133,7 @@ const buildStock = async (plantCode, targetDateStr = "2026-06-22") => {
     const cdMap = customerDeliveryForDate(bookings, plantCode, dateStr);
     
     result[dateStr] = mats.map((m) => {
-      const cap = base[m]?.capacity || 0;
+      const cap = base[m]?.capacity || defaultCapacityForType(matsMeta[m]?.type);
       const opening = dateStr === "2026-06-21" ? (base[m]?.opening || 0) : prevClosing[m];
       
       const pgrCList = complete[m] || [];
